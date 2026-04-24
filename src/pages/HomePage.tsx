@@ -1,15 +1,49 @@
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 
 export function HomePage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-center gap-6 p-8">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        Prontuário Odonto
-      </h1>
-      <p className="text-muted-foreground text-center">
-        Estrutura inicial pronta. Próximo passo: telas.
-      </p>
-      <Button>Começar</Button>
-    </main>
+    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Início</h1>
+        <p className="text-muted-foreground text-sm">
+          Visão geral do consultório.
+        </p>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Pacientes</CardTitle>
+            <CardDescription>Cadastre e gerencie pacientes.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              to="/pacientes"
+              className="bg-primary text-primary-foreground inline-flex h-10 items-center rounded-md px-4 text-sm font-medium hover:opacity-90"
+            >
+              Acessar
+            </Link>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Documentos</CardTitle>
+            <CardDescription>Em breve.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="outline" disabled>
+              Em breve
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }

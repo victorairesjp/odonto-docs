@@ -60,25 +60,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
       },
       async signUp({ email, password, fullName, croNumber, croState }) {
-        const { data, error } = await supabase.auth.signUp({
+        const { error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            data: { full_name: fullName, cro_number: croNumber, cro_state: croState },
-          },
-        });
-        if (error) throw error;
-        if (data.user) {
-          const { error: profileError } = await supabase
-            .from('dentists')
-            .insert({
-              id: data.user.id,
+            data: {
               full_name: fullName,
               cro_number: croNumber,
               cro_state: croState,
-            });
-          if (profileError) throw profileError;
-        }
+            },
+          },
+        });
+        if (error) throw error;
+        // O perfil em public.dentists é criado pelo trigger
+        // handle_new_dentist() em auth.users.
       },
       async signOut() {
         const { error } = await supabase.auth.signOut();

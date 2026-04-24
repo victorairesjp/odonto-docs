@@ -33,3 +33,6 @@ CLAUDECONTEXT.MD
 
 # Supabase schema
 schema.sql
+
+# To do list
+TODOLIST.md
