@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { Stethoscope } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -55,8 +56,18 @@ export function SignupPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <Card className="w-full max-w-md">
+    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="flex w-full max-w-md flex-col gap-6">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-foreground shadow-md">
+            <Stethoscope className="h-6 w-6 text-background" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight">Prontuário Odonto</h1>
+            <p className="text-sm text-muted-foreground">Gestão de consultório odontológico</p>
+          </div>
+        </div>
+      <Card className="w-full">
         <CardHeader>
           <CardTitle>Criar conta</CardTitle>
           <CardDescription>Cadastre-se como dentista</CardDescription>
@@ -99,6 +110,7 @@ export function SignupPage() {
           </CardFooter>
         </form>
       </Card>
+      </div>
     </main>
   );
 }

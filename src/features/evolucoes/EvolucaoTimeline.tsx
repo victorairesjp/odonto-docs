@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { CheckCircle, Clock, Lock } from 'lucide-react';
+import { CheckCircle2, Clock, Lock } from 'lucide-react';
 import { evolucoesRepository } from '@/services/repositories';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -46,90 +46,92 @@ export function EvolucaoTimeline({ evolucoes, loading, onFinalized }: EvolucaoTi
 
   if (loading) {
     return (
-      <p className="text-muted-foreground py-6 text-center text-sm">Carregando evoluções...</p>
+      <p className="py-8 text-center text-sm text-muted-foreground">Carregando evoluções...</p>
     );
   }
 
   if (evolucoes.length === 0) {
     return (
-      <p className="text-muted-foreground py-6 text-center text-sm">
-        Nenhuma evolução registrada.
-      </p>
+      <div className="rounded-2xl bg-card px-5 py-10 text-center shadow-sm">
+        <p className="text-sm text-muted-foreground">Nenhuma evolução registrada.</p>
+      </div>
     );
   }
 
   return (
     <>
-      <ol className="relative flex flex-col gap-0 border-l border-dashed pl-6">
+      <div className="flex flex-col gap-3">
         {evolucoes.map((ev) => {
           const isRascunho = ev.status === 'rascunho';
           return (
-            <li key={ev.id} className="relative pb-8 last:pb-0">
-              {/* dot */}
-              <span
-                className={`absolute -left-[1.1rem] flex h-5 w-5 items-center justify-center rounded-full ring-4 ring-background ${
-                  isRascunho
-                    ? 'bg-yellow-400'
-                    : 'bg-green-500'
-                }`}
-              >
-                {isRascunho ? (
-                  <Clock className="h-3 w-3 text-white" />
-                ) : (
-                  <CheckCircle className="h-3 w-3 text-white" />
-                )}
-              </span>
-
-              <div className="ml-2 flex flex-col gap-1.5">
-                {/* meta row */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold">
-                    {formatDateTime(ev.data_registro)}
-                  </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      isRascunho
-                        ? 'bg-yellow-100 text-yellow-800'
-                        : 'bg-green-100 text-green-800'
+            <div
+              key={ev.id}
+              className="rounded-2xl bg-card p-5 shadow-sm"
+            >
+              {/* Header row */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  {/* Status dot */}
+                  <div
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                      isRascunho ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'
                     }`}
                   >
-                    {isRascunho ? 'Rascunho' : 'Finalizado'}
-                  </span>
-                  {ev.hash_assinatura && (
-                    <span
-                      className="text-muted-foreground flex items-center gap-1 font-mono text-xs"
-                      title={ev.hash_assinatura}
-                    >
-                      <Lock className="h-3 w-3" />
-                      {ev.hash_assinatura.slice(0, 12)}…
-                    </span>
-                  )}
+                    {isRascunho ? (
+                      <Clock className="h-3.5 w-3.5" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold">{formatDateTime(ev.data_registro)}</p>
+                    {ev.hash_assinatura && (
+                      <p
+                        className="flex items-center gap-1 font-mono text-[10px] text-muted-foreground"
+                        title={ev.hash_assinatura}
+                      >
+                        <Lock className="h-2.5 w-2.5" />
+                        {ev.hash_assinatura.slice(0, 14)}…
+                      </p>
+                    )}
+                  </div>
                 </div>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                    isRascunho
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {isRascunho ? 'Rascunho' : 'Finalizado'}
+                </span>
+              </div>
 
-                {/* content */}
-                <pre className="bg-muted/30 max-h-48 overflow-auto rounded-md p-3 text-xs leading-relaxed whitespace-pre-wrap">
+              {/* Content */}
+              <div className="mt-4 rounded-xl bg-muted/40 px-4 py-3">
+                <pre className="max-h-48 overflow-auto text-xs leading-relaxed text-foreground/80 whitespace-pre-wrap">
                   {ev.conteudo_clinico}
                 </pre>
-
-                {/* actions */}
-                {isRascunho && (
-                  <div className="flex justify-end">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-xs"
-                      onClick={() => setConfirmTarget(ev)}
-                    >
-                      <Lock className="mr-1 h-3 w-3" />
-                      Finalizar e bloquear
-                    </Button>
-                  </div>
-                )}
               </div>
-            </li>
+
+              {/* Actions */}
+              {isRascunho && (
+                <div className="mt-3 flex justify-end">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs"
+                    onClick={() => setConfirmTarget(ev)}
+                  >
+                    <Lock className="h-3 w-3" />
+                    Finalizar e bloquear
+                  </Button>
+                </div>
+              )}
+            </div>
           );
         })}
-      </ol>
+      </div>
 
       <ConfirmDialog
         open={confirmTarget !== null}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ClipboardList, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ClipboardList, Pencil, Plus, Search, Trash2, UserRound } from 'lucide-react';
 import { usePatients } from '@/features/patients';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,92 +38,110 @@ export function PatientsListPage() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Pacientes</h1>
-          <p className="text-muted-foreground text-sm">
+          <h1 className="text-2xl font-bold tracking-tight">Pacientes</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {loading ? 'Carregando...' : `${patients.length} cadastrados`}
           </p>
         </div>
         <Link
           to="/pacientes/novo"
-          className="bg-primary text-primary-foreground inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-medium hover:opacity-90"
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-85"
         >
           <Plus className="h-4 w-4" />
           Novo paciente
         </Link>
       </div>
 
-      <div className="relative max-w-md">
-        <Search className="text-muted-foreground absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
+      {/* Search */}
+      <div className="relative max-w-sm">
+        <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           placeholder="Buscar por nome ou CPF..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="pl-9"
+          className="rounded-full pl-10"
         />
       </div>
 
-      <div className="bg-card overflow-hidden rounded-lg border shadow-sm">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-muted-foreground text-xs uppercase">
-            <tr>
-              <th className="px-4 py-3 text-left font-medium">Nome</th>
-              <th className="px-4 py-3 text-left font-medium">CPF</th>
-              <th className="px-4 py-3 text-right font-medium">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {error && (
-              <tr>
-                <td colSpan={3} className="text-destructive px-4 py-6 text-center">
-                  {error.message}
-                </td>
-              </tr>
-            )}
-            {!error && !loading && filtered.length === 0 && (
-              <tr>
-                <td colSpan={3} className="text-muted-foreground px-4 py-10 text-center">
-                  Nenhum paciente encontrado.
-                </td>
-              </tr>
-            )}
-            {filtered.map((p) => (
-              <tr key={p.id} className="hover:bg-muted/40 border-t transition-colors">
-                <td className="px-4 py-3 font-medium">{p.full_name}</td>
-                <td className="text-muted-foreground px-4 py-3">{p.cpf ?? '—'}</td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-end gap-1">
-                    <Link
-                      to={`/pacientes/${p.id}/prontuario`}
-                      title="Prontuário"
-                      className="hover:bg-accent hover:text-accent-foreground inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors"
-                    >
-                      <ClipboardList className="h-4 w-4" />
-                      Prontuário
-                    </Link>
-                    <Link
-                      to={`/pacientes/${p.id}`}
-                      title="Editar"
-                      className="hover:bg-accent hover:text-accent-foreground inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Link>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title="Excluir"
-                      className="h-9 w-9"
-                      onClick={() => setTarget(p)}
-                    >
-                      <Trash2 className="text-destructive h-4 w-4" />
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* Error */}
+      {error && (
+        <p className="text-sm text-destructive">{error.message}</p>
+      )}
+
+      {/* Empty */}
+      {!error && !loading && filtered.length === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-16 text-center shadow-sm">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+            <UserRound className="h-6 w-6 text-muted-foreground opacity-50" />
+          </div>
+          <div>
+            <p className="text-sm font-medium text-foreground">Nenhum paciente encontrado</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {query
+                ? 'Tente buscar por outro nome ou CPF.'
+                : 'Cadastre o primeiro paciente clicando em "Novo paciente".'}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Cards */}
+      <div className="flex flex-col gap-3">
+        {filtered.map((p) => (
+          <div
+            key={p.id}
+            className="flex items-center justify-between gap-4 rounded-2xl bg-card px-5 py-4 shadow-sm transition-shadow hover:shadow-md"
+          >
+            {/* Avatar + info */}
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-bold text-foreground">
+                {p.full_name
+                  .split(' ')
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((n) => n[0])
+                  .join('')
+                  .toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{p.full_name}</p>
+                {p.cpf && (
+                  <p className="text-xs text-muted-foreground">{p.cpf}</p>
+                )}
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex shrink-0 items-center gap-1">
+              <Link
+                to={`/pacientes/${p.id}/prontuario`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-muted hover:text-foreground"
+              >
+                <ClipboardList className="h-3.5 w-3.5" />
+                Prontuário
+              </Link>
+              <Link
+                to={`/pacientes/${p.id}`}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                title="Editar"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </Link>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:bg-red-50 hover:text-destructive"
+                title="Excluir"
+                onClick={() => setTarget(p)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+        ))}
       </div>
 
       <ConfirmDialog

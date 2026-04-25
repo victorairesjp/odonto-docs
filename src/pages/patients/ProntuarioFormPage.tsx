@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, Eye, Save } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Eye, Save } from 'lucide-react';
 import { useAuth, useDentistProfile } from '@/features/auth';
 import { usePatient } from '@/features/patients';
 import { generatedDocumentsRepository } from '@/services/repositories';
@@ -93,25 +93,31 @@ function SN({
   label: string; value: YN; onChange: (v: 'Sim' | 'Não') => void; children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-4">
-        <span className="text-sm">{label}</span>
-        <div className="flex gap-4">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-sm text-foreground">{label}</span>
+        <div className="flex gap-1.5">
           {(['Sim', 'Não'] as const).map((opt) => (
-            <label key={opt} className="flex cursor-pointer items-center gap-1.5 text-sm">
-              <input
-                type="radio"
-                className="accent-primary"
-                checked={value === opt}
-                onChange={() => onChange(opt)}
-              />
+            <button
+              key={opt}
+              type="button"
+              onClick={() => onChange(opt)}
+              className={cn(
+                'rounded-full px-3.5 py-1 text-xs font-medium transition-all border',
+                value === opt
+                  ? opt === 'Sim'
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'bg-muted-foreground/15 text-foreground border-muted-foreground/25'
+                  : 'bg-transparent text-muted-foreground border-border hover:bg-muted',
+              )}
+            >
               {opt}
-            </label>
+            </button>
           ))}
         </div>
       </div>
       {value === 'Sim' && children && (
-        <div className="ml-2 mt-1">{children}</div>
+        <div className="pl-1 pt-1">{children}</div>
       )}
     </div>
   );
@@ -125,19 +131,23 @@ function CheckGroup({
   const toggle = (opt: string) =>
     onChange(value.includes(opt) ? value.filter((x) => x !== opt) : [...value, opt]);
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-sm">{label}</span>
-      <div className="flex flex-wrap gap-4">
+    <div className="flex flex-col gap-2">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <div className="flex flex-wrap gap-2">
         {options.map((opt) => (
-          <label key={opt} className="flex cursor-pointer items-center gap-1.5 text-sm">
-            <input
-              type="checkbox"
-              className="accent-primary"
-              checked={value.includes(opt)}
-              onChange={() => toggle(opt)}
-            />
+          <button
+            key={opt}
+            type="button"
+            onClick={() => toggle(opt)}
+            className={cn(
+              'rounded-full px-3 py-1 text-xs font-medium transition-all border',
+              value.includes(opt)
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-transparent text-muted-foreground border-border hover:bg-muted',
+            )}
+          >
             {opt}
-          </label>
+          </button>
         ))}
       </div>
     </div>
@@ -151,16 +161,21 @@ function Section({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between px-6 py-4 text-left"
+        className="flex w-full items-center justify-between px-6 py-4 text-left transition-colors hover:bg-muted/30"
       >
-        <span className="font-semibold">{title}</span>
-        <span className="text-muted-foreground text-xs">{open ? '▲' : '▼'}</span>
+        <span className="font-semibold text-sm">{title}</span>
+        {open
+          ? <ChevronUp className="h-4 w-4 text-muted-foreground" />
+          : <ChevronDown className="h-4 w-4 text-muted-foreground" />
+        }
       </button>
-      {open && <CardContent className="grid gap-4 pt-0 md:grid-cols-2">{children}</CardContent>}
+      {open && (
+        <CardContent className="grid gap-4 border-t pt-5 md:grid-cols-2">{children}</CardContent>
+      )}
     </Card>
   );
 }
@@ -177,7 +192,7 @@ function snRow(label: string, v: YN, detail?: string) {
   return `${label}: ${yn(v)}${v === 'Sim' && detail ? `  — ${detail}` : ''}`;
 }
 
-async function generatePdf(d: PData, dentistName: string, cro: string, patientName: string): Promise<Blob> {
+async function generatePdf(d: PData, dentistName: string, cro: string, _patientName: string): Promise<Blob> {
   const [{ default: pdfMake }, { default: pdfFonts }] = await Promise.all([
     import('pdfmake/build/pdfmake'),
     import('pdfmake/build/vfs_fonts'),
@@ -448,17 +463,17 @@ export function ProntuarioFormPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4 pb-24">
+    <div className="mx-auto flex max-w-4xl flex-col gap-4 pb-28">
       {/* Header */}
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">
+          <h1 className="text-xl font-bold tracking-tight">
             Prontuário — {patient?.full_name}
           </h1>
-          <p className="text-muted-foreground text-sm">Preencha o formulário e gere o PDF</p>
+          <p className="text-muted-foreground text-sm">Preencha o formulário e gere o PDF ao finalizar</p>
         </div>
       </div>
 
@@ -478,14 +493,14 @@ export function ProntuarioFormPage() {
         </Field>
         <Field label="Sexo" htmlFor="sexo">
           <select id="sexo" value={data.sexo} onChange={setStr('sexo')}
-            className="border-input bg-background flex h-10 w-full rounded-md border px-3 py-2 text-sm">
+            className="flex h-10 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <option value="">—</option>
             {['Feminino', 'Masculino', 'Outro'].map((o) => <option key={o}>{o}</option>)}
           </select>
         </Field>
         <Field label="Estado civil" htmlFor="ec">
           <select id="ec" value={data.estadoCivil} onChange={setStr('estadoCivil')}
-            className="border-input bg-background flex h-10 w-full rounded-md border px-3 py-2 text-sm">
+            className="flex h-10 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <option value="">—</option>
             {['Solteiro(a)', 'Casado(a)', 'Divorciado(a)', 'Viúvo(a)', 'União estável'].map((o) => <option key={o}>{o}</option>)}
           </select>
@@ -537,7 +552,7 @@ export function ProntuarioFormPage() {
         </Field>
         <Field label="Estado civil" htmlFor="rEc">
           <select id="rEc" value={data.respEstadoCivil} onChange={setStr('respEstadoCivil')}
-            className="border-input bg-background flex h-10 w-full rounded-md border px-3 py-2 text-sm">
+            className="flex h-10 w-full rounded-xl border border-input bg-card px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <option value="">—</option>
             {['Solteiro(a)', 'Casado(a)', 'Divorciado(a)', 'Viúvo(a)'].map((o) => <option key={o}>{o}</option>)}
           </select>
@@ -713,18 +728,21 @@ export function ProntuarioFormPage() {
       )}
 
       {/* ── Sticky bottom bar ── */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 border-t bg-card px-6 py-3 shadow-lg">
+      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-border/50 bg-background/90 px-6 py-3 backdrop-blur-md shadow-lg">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-          <span className="text-muted-foreground text-xs">
+          <span className={cn(
+            'text-xs',
+            !data.motivoConsulta.trim() ? 'text-muted-foreground' : 'text-primary font-medium',
+          )}>
             {!data.motivoConsulta.trim() ? 'Preencha o motivo da consulta para salvar.' : 'Pronto para gerar o PDF.'}
           </span>
           <div className="flex gap-2">
             <Button variant="outline" onClick={handlePreview} disabled={previewLoading}>
-              <Eye className="mr-1.5 h-4 w-4" />
+              <Eye className="h-4 w-4" />
               {previewLoading ? 'Gerando...' : 'Pré-visualizar'}
             </Button>
             <Button onClick={handleSave} disabled={saving || !data.motivoConsulta.trim()}>
-              <Save className="mr-1.5 h-4 w-4" />
+              <Save className="h-4 w-4" />
               {saving ? 'Salvando...' : 'Salvar e baixar PDF'}
             </Button>
           </div>

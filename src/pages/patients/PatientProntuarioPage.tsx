@@ -6,7 +6,6 @@ import { usePatient } from '@/features/patients';
 import { EvolucaoTimeline, NovaEvolucaoForm, useEvolucoes } from '@/features/evolucoes';
 import { useGeneratedDocuments } from '@/features/documents';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDatePtBR } from '@/utils/format';
 import type { EvolucaoProntuario } from '@/types';
 
@@ -96,20 +95,21 @@ export function PatientProntuarioPage() {
 
       {/* ── SEM PRONTUÁRIO ── */}
       {!temProntuario && (
-        <Card className="border-dashed">
-          <CardHeader>
-            <CardTitle>Nenhum prontuário registrado</CardTitle>
-            <CardDescription>
+        <div className="flex flex-col items-center gap-4 rounded-2xl bg-card px-6 py-14 text-center shadow-sm">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+            <FilePlus className="h-5 w-5 text-muted-foreground opacity-60" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold">Nenhum prontuário registrado</p>
+            <p className="mt-1 text-xs text-muted-foreground">
               Preencha o formulário de anamnese para criar o prontuário oficial com PDF e assinatura.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={handleNovoProntuario}>
-              <FilePlus className="mr-1.5 h-4 w-4" />
-              Criar prontuário
-            </Button>
-          </CardContent>
-        </Card>
+            </p>
+          </div>
+          <Button onClick={handleNovoProntuario}>
+            <FilePlus className="h-4 w-4" />
+            Criar prontuário
+          </Button>
+        </div>
       )}
 
       {/* ── COM PRONTUÁRIO ── */}
@@ -125,28 +125,29 @@ export function PatientProntuarioPage() {
               </Button>
             </div>
             {prontuarios.map((doc) => (
-              <Card key={doc.id} className="flex items-center justify-between px-5 py-4">
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium">{doc.title}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {formatDatePtBR(doc.created_at)}
-                  </span>
+              <div
+                key={doc.id}
+                className="flex items-center justify-between gap-4 rounded-2xl bg-card px-5 py-4 shadow-sm transition-shadow hover:shadow-md"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{doc.title}</p>
+                  <p className="text-xs text-muted-foreground">{formatDatePtBR(doc.created_at)}</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex shrink-0 items-center gap-3">
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[doc.status] ?? 'bg-muted text-muted-foreground'}`}
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_CLASS[doc.status] ?? 'bg-muted text-muted-foreground'}`}
                   >
                     {STATUS_LABEL[doc.status] ?? doc.status}
                   </span>
                   <Link
                     to={`/documentos/${doc.id}`}
-                    className="text-primary inline-flex items-center gap-1 text-xs hover:underline"
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     Ver
                     <ExternalLink className="h-3 w-3" />
                   </Link>
                 </div>
-              </Card>
+              </div>
             ))}
           </section>
 
@@ -175,19 +176,15 @@ export function PatientProntuarioPage() {
             </div>
 
             {consultaOpen && user && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Nova consulta</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <NovaEvolucaoForm
-                    pacienteId={patient.id}
-                    dentistaId={user.id}
-                    defaultPresetIndex={PRESET_RETORNO}
-                    onSave={handleEvolucaoSaved}
-                  />
-                </CardContent>
-              </Card>
+              <div className="rounded-2xl bg-card p-5 shadow-sm">
+                <p className="mb-4 text-sm font-semibold">Nova consulta</p>
+                <NovaEvolucaoForm
+                  pacienteId={patient.id}
+                  dentistaId={user.id}
+                  defaultPresetIndex={PRESET_RETORNO}
+                  onSave={handleEvolucaoSaved}
+                />
+              </div>
             )}
 
             <EvolucaoTimeline
