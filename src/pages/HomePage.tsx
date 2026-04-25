@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -35,12 +34,15 @@ export function HomePage() {
         <Card>
           <CardHeader>
             <CardTitle>Documentos</CardTitle>
-            <CardDescription>Em breve.</CardDescription>
+            <CardDescription>Gere e gerencie documentos dos pacientes.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" disabled>
-              Em breve
-            </Button>
+            <Link
+              to="/documentos"
+              className="bg-primary text-primary-foreground inline-flex h-10 items-center rounded-md px-4 text-sm font-medium hover:opacity-90"
+            >
+              Acessar
+            </Link>
           </CardContent>
         </Card>
       </div>

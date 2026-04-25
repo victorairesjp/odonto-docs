@@ -52,6 +52,10 @@ export class DocumentGeneratorService {
     return { renderedBody: interpolation.output, interpolation, pdfBlob };
   }
 
+  async renderFromRendered(title: string, renderedBody: string, opts: PdfOptions = {}): Promise<Blob> {
+    return this.renderPdf(title, renderedBody, opts);
+  }
+
   private async renderPdf(
     title: string,
     body: string,

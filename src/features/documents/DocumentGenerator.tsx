@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Eye, Save } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronRight, Eye, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import type {
   Dentist,
@@ -12,25 +12,22 @@ import {
   TemplateInterpolator,
   documentGenerator,
 } from '@/services/document';
+import type { TemplateSection } from '@/features/templates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
 import { Field } from '@/components/ui/field';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { buildDocumentPrefill } from './prefill';
+import { maskCpf, maskPhone, maskCep } from '@/utils/format';
 
 export interface DocumentGeneratorProps {
   template: DocumentTemplate;
   patient: Patient;
   dentist: Dentist | null;
   submitting?: boolean;
+  sections?: TemplateSection[];
   onSave: (payload: {
     renderedBody: string;
     dataSnapshot: Record<string, string>;
@@ -47,20 +44,20 @@ function VariableField({
   value: string;
   onChange: (next: string) => void;
 }) {
-  const commonProps = {
-    id: `var-${v.key}`,
-    value,
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-      onChange(e.target.value),
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
+  ) => {
+    let val = e.target.value;
+    if (v.type === 'cpf') val = maskCpf(val);
+    else if (v.type === 'phone') val = maskPhone(val);
+    else if (v.type === 'cep') val = maskCep(val);
+    onChange(val);
   };
 
+  const commonProps = { id: `var-${v.key}`, value, onChange: handleChange };
+
   return (
-    <Field
-      label={v.label}
-      htmlFor={commonProps.id}
-      required={v.required}
-      hint={v.description}
-    >
+    <Field label={v.label} htmlFor={commonProps.id} required={v.required} hint={v.description}>
       {v.type === 'date' ? (
         <Input type="date" {...commonProps} />
       ) : v.type === 'number' ? (
@@ -71,33 +68,81 @@ function VariableField({
           <option value="Sim">Sim</option>
           <option value="Não">Não</option>
         </Select>
-      ) : value.length > 60 || v.key.endsWith('_TEXT') || isLongTextKey(v.key) ? (
+      ) : isLongKey(v) ? (
         <Textarea rows={4} {...commonProps} />
       ) : (
-        <Input {...commonProps} />
+        <Input
+          {...commonProps}
+          inputMode={
+            v.type === 'cpf' || v.type === 'phone' || v.type === 'cep'
+              ? 'numeric'
+              : undefined
+          }
+        />
       )}
     </Field>
   );
 }
 
-const LONG_TEXT_KEYS = [
-  'QUESTIONARIO_SAUDE',
-  'HABITOS',
-  'ANTECEDENTES_FAMILIARES',
-  'OBSERVACOES_CLINICAS',
-  'HISTORIA_BUCAL',
-  'ULTIMA_VISITA',
-  'MOTIVO_CONSULTA',
-  'EXPECTATIVA',
-  'PLANO_OPCAO1',
-  'PLANO_OPCAO2',
-  'PLANO_ESCOLHIDO',
-  'EVOLUCAO',
-  'ORCAMENTO',
-];
+function isLongKey(v: TemplateVariable) {
+  if (v.type === 'string' && v.key.match(
+    /QUESTIONARIO|HABITOS|ANTECEDENTES|OBSERVACOES|HISTORIA|MOTIVO|EXPECTATIVA|EVOLUCAO|ORCAMENTO|PLANO|ULTIMA|_TEXT$/,
+  )) return true;
+  return false;
+}
 
-function isLongTextKey(key: string) {
-  return LONG_TEXT_KEYS.includes(key);
+function SectionBlock({
+  title,
+  variables,
+  values,
+  onChange,
+  defaultOpen = true,
+}: {
+  title: string;
+  variables: TemplateVariable[];
+  values: Record<string, string>;
+  onChange: (key: string, val: string) => void;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const hasRequired = variables.some((v) => v.required);
+
+  return (
+    <Card>
+      <button
+        type="button"
+        className="flex w-full items-center justify-between px-6 py-4 text-left"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="flex items-center gap-2 font-semibold">
+          {title}
+          {hasRequired && (
+            <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-normal">
+              campos obrigatórios
+            </span>
+          )}
+        </span>
+        {open ? (
+          <ChevronDown className="text-muted-foreground h-4 w-4" />
+        ) : (
+          <ChevronRight className="text-muted-foreground h-4 w-4" />
+        )}
+      </button>
+      {open && (
+        <CardContent className="grid gap-4 pt-0 md:grid-cols-2">
+          {variables.map((v) => (
+            <div key={v.key} className={isLongKey(v) ? 'md:col-span-2' : ''}>
+              <VariableField
+                v={v}
+                value={values[v.key] ?? ''}
+                onChange={(next) => onChange(v.key, next)}
+              />
+            </div>
+          ))}
+        </CardContent>
+      )}
+    </Card>
+  );
 }
 
 export function DocumentGenerator({
@@ -105,19 +150,24 @@ export function DocumentGenerator({
   patient,
   dentist,
   submitting,
+  sections,
   onSave,
 }: DocumentGeneratorProps) {
   const schema = template.variables;
-
   const [values, setValues] = useState<Record<string, string>>(() =>
     buildDocumentPrefill(patient, dentist, schema),
   );
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const firstRender = useRef(true);
 
   useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
     setValues(buildDocumentPrefill(patient, dentist, schema));
-  }, [patient, dentist, schema]);
+  }, [patient.id, dentist?.id]);
 
   useEffect(
     () => () => {
@@ -134,13 +184,8 @@ export function DocumentGenerator({
   const updateVar = (key: string, next: string) =>
     setValues((prev) => ({ ...prev, [key]: next }));
 
-  const buildBlob = async () => {
-    const result = await documentGenerator.generate({
-      template,
-      data: values,
-    });
-    return result;
-  };
+  const buildBlob = async () =>
+    documentGenerator.generate({ template, data: values });
 
   const handlePreview = async () => {
     setPreviewLoading(true);
@@ -150,9 +195,7 @@ export function DocumentGenerator({
       setPreviewUrl(URL.createObjectURL(pdfBlob));
     } catch (e) {
       if (e instanceof DocumentGeneratorError) {
-        toast.error(
-          `Preencha as variáveis obrigatórias: ${e.missing.join(', ')}`,
-        );
+        toast.error(`Preencha os campos obrigatórios: ${e.missing.join(', ')}`);
       } else {
         toast.error((e as Error).message);
       }
@@ -167,41 +210,57 @@ export function DocumentGenerator({
       await onSave({ renderedBody, dataSnapshot: values, pdfBlob });
     } catch (e) {
       if (e instanceof DocumentGeneratorError) {
-        toast.error(
-          `Preencha as variáveis obrigatórias: ${e.missing.join(', ')}`,
-        );
+        toast.error(`Preencha os campos obrigatórios: ${e.missing.join(', ')}`);
       } else {
         toast.error((e as Error).message);
       }
     }
   };
 
+  // Organiza variáveis em seções (se passadas) ou bloco único
+  const sectionBlocks = useMemo(() => {
+    if (!sections || sections.length === 0) {
+      return [{ title: template.title, variables: schema, defaultOpen: true }];
+    }
+    const keyIndex = new Map(schema.map((v) => [v.key, v]));
+    const seen = new Set<string>();
+    const blocks = sections.map((s) => {
+      const variables = s.keys.flatMap((k) => {
+        const v = keyIndex.get(k);
+        if (!v) return [];
+        seen.add(k);
+        return [v];
+      });
+      return { title: s.title, variables, defaultOpen: variables.some((v) => v.required) };
+    });
+    // Variáveis não cobertas por nenhuma seção vão ao final
+    const rest = schema.filter((v) => !seen.has(v.key));
+    if (rest.length > 0) {
+      blocks.push({ title: 'Outros', variables: rest, defaultOpen: false });
+    }
+    return blocks;
+  }, [sections, schema, template.title]);
+
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>{template.title}</CardTitle>
-            <CardDescription>
-              Preencha as variáveis. Campos obrigatórios estão marcados.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            {schema.map((v) => (
-              <VariableField
-                key={v.key}
-                v={v}
-                value={values[v.key] ?? ''}
-                onChange={(next) => updateVar(v.key, next)}
-              />
-            ))}
-          </CardContent>
-        </Card>
+        {sectionBlocks.map((block) =>
+          block.variables.length === 0 ? null : (
+            <SectionBlock
+              key={block.title}
+              title={block.title}
+              variables={block.variables}
+              values={values}
+              onChange={updateVar}
+              defaultOpen={block.defaultOpen}
+            />
+          ),
+        )}
 
         <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-md border bg-card p-3 shadow-sm">
           <span className="text-muted-foreground text-xs">
             {missing.length === 0
-              ? 'Todas as variáveis obrigatórias preenchidas.'
+              ? 'Todos os campos obrigatórios preenchidos.'
               : `Faltam: ${missing.join(', ')}`}
           </span>
           <div className="flex gap-2">

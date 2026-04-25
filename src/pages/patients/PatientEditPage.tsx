@@ -27,19 +27,13 @@ export function PatientEditPage() {
   };
 
   if (loading) {
-    return (
-      <div className="text-muted-foreground mx-auto max-w-4xl text-sm">
-        Carregando...
-      </div>
-    );
+    return <div className="text-muted-foreground mx-auto max-w-4xl text-sm">Carregando...</div>;
   }
 
   if (error || !patient) {
     return (
       <div className="mx-auto max-w-4xl">
-        <p className="text-destructive text-sm">
-          {error?.message ?? 'Paciente não encontrado.'}
-        </p>
+        <p className="text-destructive text-sm">{error?.message ?? 'Paciente não encontrado.'}</p>
       </div>
     );
   }
@@ -52,7 +46,7 @@ export function PatientEditPage() {
         </Button>
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{patient.full_name}</h1>
-          <p className="text-muted-foreground text-sm">Editar dados do paciente</p>
+          <p className="text-muted-foreground text-sm">Editar dados cadastrais</p>
         </div>
       </div>
       <PatientForm

@@ -102,7 +102,7 @@ export interface GeneratedDocument {
   id: UUID;
   dentist_id: UUID;
   patient_id: UUID;
-  template_id: UUID;
+  template_id: UUID | null;
   template_version: number;
   kind: DocumentKind;
   title: string;
@@ -118,6 +118,18 @@ export interface GeneratedDocument {
   signed_pdf_storage_path: string | null;
   created_at: ISODateString;
   updated_at: ISODateString;
+}
+
+export type EvolucaoStatus = 'rascunho' | 'finalizado';
+
+export interface EvolucaoProntuario {
+  id: UUID;
+  paciente_id: UUID;
+  dentista_id: UUID;
+  conteudo_clinico: string;
+  data_registro: ISODateString;
+  status: EvolucaoStatus;
+  hash_assinatura: string | null;
 }
 
 // Template engine types

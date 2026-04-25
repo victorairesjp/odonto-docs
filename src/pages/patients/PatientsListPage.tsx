@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ClipboardList, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { usePatients } from '@/features/patients';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,9 +18,7 @@ export function PatientsListPage() {
     const q = query.trim().toLowerCase();
     if (!q) return patients;
     return patients.filter((p) =>
-      [p.full_name, p.cpf, p.email, p.phone]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q)),
+      [p.full_name, p.cpf].filter(Boolean).some((v) => String(v).toLowerCase().includes(q)),
     );
   }, [patients, query]);
 
@@ -39,7 +37,7 @@ export function PatientsListPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Pacientes</h1>
@@ -59,7 +57,7 @@ export function PatientsListPage() {
       <div className="relative max-w-md">
         <Search className="text-muted-foreground absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
         <Input
-          placeholder="Buscar por nome, CPF, e-mail..."
+          placeholder="Buscar por nome ou CPF..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="pl-9"
@@ -72,22 +70,20 @@ export function PatientsListPage() {
             <tr>
               <th className="px-4 py-3 text-left font-medium">Nome</th>
               <th className="px-4 py-3 text-left font-medium">CPF</th>
-              <th className="px-4 py-3 text-left font-medium">Telefone</th>
-              <th className="px-4 py-3 text-left font-medium">E-mail</th>
               <th className="px-4 py-3 text-right font-medium">Ações</th>
             </tr>
           </thead>
           <tbody>
             {error && (
               <tr>
-                <td colSpan={5} className="text-destructive px-4 py-6 text-center">
+                <td colSpan={3} className="text-destructive px-4 py-6 text-center">
                   {error.message}
                 </td>
               </tr>
             )}
             {!error && !loading && filtered.length === 0 && (
               <tr>
-                <td colSpan={5} className="text-muted-foreground px-4 py-10 text-center">
+                <td colSpan={3} className="text-muted-foreground px-4 py-10 text-center">
                   Nenhum paciente encontrado.
                 </td>
               </tr>
@@ -95,15 +91,21 @@ export function PatientsListPage() {
             {filtered.map((p) => (
               <tr key={p.id} className="hover:bg-muted/40 border-t transition-colors">
                 <td className="px-4 py-3 font-medium">{p.full_name}</td>
-                <td className="px-4 py-3">{p.cpf ?? '—'}</td>
-                <td className="px-4 py-3">{p.phone ?? '—'}</td>
-                <td className="px-4 py-3">{p.email ?? '—'}</td>
+                <td className="text-muted-foreground px-4 py-3">{p.cpf ?? '—'}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-1">
                     <Link
+                      to={`/pacientes/${p.id}/prontuario`}
+                      title="Prontuário"
+                      className="hover:bg-accent hover:text-accent-foreground inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors"
+                    >
+                      <ClipboardList className="h-4 w-4" />
+                      Prontuário
+                    </Link>
+                    <Link
                       to={`/pacientes/${p.id}`}
                       title="Editar"
-                      className="hover:bg-accent hover:text-accent-foreground inline-flex h-10 w-10 items-center justify-center rounded-md"
+                      className="hover:bg-accent hover:text-accent-foreground inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors"
                     >
                       <Pencil className="h-4 w-4" />
                     </Link>
@@ -111,6 +113,7 @@ export function PatientsListPage() {
                       variant="ghost"
                       size="icon"
                       title="Excluir"
+                      className="h-9 w-9"
                       onClick={() => setTarget(p)}
                     >
                       <Trash2 className="text-destructive h-4 w-4" />
@@ -127,9 +130,7 @@ export function PatientsListPage() {
         open={target !== null}
         title="Excluir paciente"
         description={
-          target
-            ? `Tem certeza que deseja excluir ${target.full_name}? Esta ação não pode ser desfeita.`
-            : ''
+          target ? `Excluir ${target.full_name}? Esta ação não pode ser desfeita.` : ''
         }
         confirmLabel="Excluir"
         destructive

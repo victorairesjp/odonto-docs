@@ -7,6 +7,7 @@ import { usePatients, usePatient } from '@/features/patients';
 import {
   DOCUMENT_KIND_LABEL,
   DOCUMENT_KINDS,
+  PRONTUARIO_SECTIONS,
   useTemplates,
 } from '@/features/templates';
 import { DocumentGenerator } from '@/features/documents';
@@ -44,6 +45,13 @@ export function DocumentCreatePage() {
   useEffect(() => {
     setTemplateId('');
   }, [kind]);
+
+  // Auto-seleciona o primeiro template disponível quando só há um (ou quando vindo de deep-link).
+  useEffect(() => {
+    if (!templatesLoading && templates.length > 0 && !templateId) {
+      setTemplateId(templates[0].id);
+    }
+  }, [templates, templatesLoading, templateId]);
 
   // Propaga seleção na URL (útil p/ deep-link e reload).
   useEffect(() => {
@@ -96,8 +104,9 @@ export function DocumentCreatePage() {
         signed_pdf_storage_path: null,
       } as Omit<GeneratedDocument, 'id' | 'created_at' | 'updated_at'>;
       const created = await generatedDocumentsRepository.create(payload);
-      toast.success('Documento salvo como rascunho');
-      navigate(`/documentos/${created.id}`);
+      toast.success('Prontuário salvo como rascunho');
+      const origem = params.get('origem');
+      navigate(origem ?? `/documentos/${created.id}`);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -112,9 +121,11 @@ export function DocumentCreatePage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Novo documento</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {kind === 'PRONTUARIO' && patient ? `Prontuário — ${patient.full_name}` : 'Novo documento'}
+          </h1>
           <p className="text-muted-foreground text-sm">
-            Selecione paciente e template para gerar.
+            Preencha os dados e salve para gerar o PDF.
           </p>
         </div>
       </div>
@@ -186,6 +197,7 @@ export function DocumentCreatePage() {
           patient={patient}
           dentist={dentist}
           submitting={saving}
+          sections={template.kind === 'PRONTUARIO' ? PRONTUARIO_SECTIONS : undefined}
           onSave={handleSave}
         />
       ) : (
